@@ -489,6 +489,19 @@ dialog[data-dialog="rewards"]::backdrop,dialog[data-dialog="store-rewards"]::bac
 
 /* Keep transparent sprite canvases inside their artwork frame, away from controls. */
 .pal-sprite{pointer-events:none;overflow:hidden}
+.student-pal-home{display:flex;align-items:center;gap:10px;width:min(100%,360px);min-height:68px;margin:8px auto;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;}
+.student-pal-home:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--surface));}
+.student-pal-home:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+.student-pal-art{width:48px;height:48px;flex:0 0 48px;image-rendering:pixelated;pointer-events:auto;}
+.student-pal-art.pal-greet{animation:pal-click-hop .4s ease-out;}
+.student-pal-empty{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:12px;background:var(--surface-2);font-size:1.5rem;}
+.student-pal-copy{display:grid;gap:2px;min-width:0;flex:1;}
+.student-pal-copy strong,.student-pal-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.student-pal-copy small{color:var(--muted);font-size:.8rem;}
+.student-pal-action{color:var(--accent);font-size:.85rem;font-weight:650;}
+.store-subnav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:0 0 8px;border-bottom:1px solid var(--line);}
+.store-subnav .text-button{flex:0 0 auto;min-height:36px;padding:6px 10px;color:var(--muted);}
+.store-subnav .text-button[aria-current="page"]{border-radius:8px;background:var(--surface-2);color:var(--ink);font-weight:650;}
 .pal-pagination{justify-content:center;gap:8px}
 .pal-page-numbers{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-width:0}
 .pal-pagination .button{min-height:44px;padding:10px 12px;cursor:pointer;transition:transform .12s ease,background-color .12s ease}
