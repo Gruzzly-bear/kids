@@ -178,6 +178,7 @@ export async function onRequestPost({ request, env }) {
         if (typeof change.receiptNote !== 'string' || change.receiptNote.length > 2000) return json({ error: 'Keep receipt notes under 2,000 characters.' }, 400);
         meta.receiptNote = change.receiptNote.trim();
       }
+      if (role === 'parent' && Object.hasOwn(change, 'feedbackNotice')) meta.feedbackNotice = !!change.feedbackNotice;
       if (Object.hasOwn(change, 'needsHelp')) meta.needsHelp = !!change.needsHelp;
       const oldMeta=metadata(readJSON(metaRow?.value));
       const done = Object.hasOwn(change, 'done') ? !!change.done : !!existing?.done;

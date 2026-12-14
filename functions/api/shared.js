@@ -21,7 +21,8 @@ export function metadata(value = {}) {
     completedDate: validDate(value.completedDate) ? value.completedDate : '',
     submittedDate: validDate(value.submittedDate) ? value.submittedDate : '',
     receiptUrl: safeURL(value.receiptUrl) || '',
-    receiptNote: typeof value.receiptNote === 'string' ? value.receiptNote.slice(0, 2000) : ''
+    receiptNote: typeof value.receiptNote === 'string' ? value.receiptNote.slice(0, 2000) : '',
+    feedbackNotice: !!value.feedbackNotice
   };
 }
 export function preferences(value = {}) {

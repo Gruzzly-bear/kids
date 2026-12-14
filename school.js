@@ -342,7 +342,7 @@ function safeLink(value){try{const url=new URL(value);return ['https:','http:'].
 function jsArg(value){return esc(JSON.stringify(String(value)));}
 function allTasks(student){return Object.entries(state.assignments?.[student]||{}).flatMap(([subject,rows])=>rows.map(x=>({...x,subject,student})));}
 function findTask(id){for(const [student,subjects] of Object.entries(state.assignments||{}))for(const [subject,rows] of Object.entries(subjects)){const index=rows.findIndex(x=>x.id===id);if(index>=0)return {student,subject,index,x:rows[index]};}}
-function dbData(rows){const out={leon:{},logan:{}};for(const row of rows||[])(out[row.student][row.subject]??=[]).push({id:row.id,title:row.title,due:row.due||'',done:!!row.done,url:safeLink(row.url),needsHelp:!!row.needsHelp,completedDate:row.completedDate||'',submittedDate:row.submittedDate||'',receiptUrl:safeLink(row.receiptUrl),receiptNote:row.receiptNote||''});return out;}
+function dbData(rows){const out={leon:{},logan:{}};for(const row of rows||[]){const item={id:row.id,title:row.title,due:row.due||'',done:!!row.done,url:safeLink(row.url),needsHelp:!!row.needsHelp,completedDate:row.completedDate||'',submittedDate:row.submittedDate||'',receiptUrl:safeLink(row.receiptUrl),receiptNote:row.receiptNote||''};if(row.feedbackNotice)item.feedbackNotice=true;(out[row.student][row.subject]??=[]).push(item);}return out;}
 function scheduleAssignmentSubject(item){
   if(!item||item.type==='break'||item.subject==='break')return'';
   if(item.subject&&item.subject!=='custom')return item.subject;
@@ -608,6 +608,10 @@ function visibleAnnouncements(student,now=easternDateTimeNow()){const today=now.
 function announcementBanner(student){const styles={celebration:{icon:'🎉',label:'A celebration for you'},encouragement:{icon:'💪',label:'A little encouragement'},notice:{icon:'📣',label:'A note for today'}};return visibleAnnouncements(student).map(announcement=>{const style=styles[announcement.style]||styles.celebration;return `<section class="announcement ${announcement.style}" data-announcement-id="${esc(announcement.id)}" aria-label="Announcement for ${nameOf(student)}" aria-live="polite"><div class="announcement-sparkles" aria-hidden="true">${announcement.style==='celebration'?'✦　✧　✦':''}</div><div class="announcement-label"><span aria-hidden="true">${style.icon}</span>${style.label}</div>${announcement.title?`<h2>${esc(announcement.title)}</h2>`:''}${announcement.message?`<p>${esc(announcement.message)}</p>`:''}</section>`;}).join('');}
 function studentAnnouncementStack(student){const announcements=announcementBanner(student),cards=state.reminderDisplay?.[student]?displayCards(student):'';return announcements||cards?`<section id="${student}-notes" class="dashboard-notes panel fixed-notes"><div id="student-announcements">${announcements}</div>${cards}</section>`:'';}
 
+function studentFeedbackNotices(student){const dismissed=state.feedbackNoticeDismissed||(state.feedbackNoticeDismissed=new Set());return allTasks(student).filter(item=>item.done&&item.feedbackNotice&&!dismissed.has(`${student}:${item.id}`));}
+function dismissStudentFeedback(student,ids){for(const id of JSON.parse(ids))state.feedbackNoticeDismissed.add(`${student}:${id}`);closeDialog();render();}
+function showStudentFeedbackNotice(student){if(state.view!==student||state.auth?.role!==student||state.subjectView||document.getElementById('app-dialog'))return;const items=studentFeedbackNotices(student);if(!items.length)return;const ids=items.map(item=>item.id),rows=items.map(item=>`<li><strong>${esc(item.title)}</strong>${safeLink(item.url)?` · <a href="${esc(safeLink(item.url))}" target="_blank" rel="noopener noreferrer">Open assignment ↗</a>`:''}</li>`).join('');openDialog('submitted-zero-feedback',`<h2>Check your feedback</h2><p>These assignments were submitted and received 0 points. Open <strong>View feedback</strong> on the school site to see the teacher’s feedback.</p><ul class="feedback-notice-list">${rows}</ul><div class="actions"><button class="button" onclick="dismissStudentFeedback('${student}',${jsArg(JSON.stringify(ids))})">I’ll check</button></div>`);}
+
 function refreshVisibleAnnouncements(){if(!['leon','logan'].includes(state.view))return;const target=document.getElementById('student-announcements');if(!target)return;const visible=visibleAnnouncements(state.view).map(item=>item.id).join('|'),shown=[...target.querySelectorAll('[data-announcement-id]')].map(node=>node.dataset.announcementId).join('|');if(visible!==shown)target.innerHTML=announcementBanner(state.view);}
 function dashboardCardsPayload(){return{leon:state.displayCards.leon,logan:state.displayCards.logan,announcements:state.announcements,reminderDisplay:{leon:state.reminderDisplay?.leon===true,logan:state.reminderDisplay?.logan===true}};}
 function workingAheadDate(subjects,today=scheduleDay()){const tomorrow=addDays(today,1);return Object.values(subjects).flat().some(x=>!x.done&&x.due===tomorrow)?tomorrow:'';}
@@ -740,6 +744,7 @@ function render(){
   updateSyncStatus();updateWorkOverflow();
   const help=document.querySelector('[data-help-student]');if(help)help.innerHTML=helpInbox(help.dataset.helpStudent);
   const editor=document.querySelector('dialog[data-dialog="assignments"] .assignment-popout-body');if(editor)editor.innerHTML=assignmentEditor();
+  if(['leon','logan'].includes(state.view))showStudentFeedbackNotice(state.view);
 }
 async function openCalendar(){
   state.calendarReturnView=state.view||null;
@@ -854,7 +859,7 @@ function retryWrites(){state.syncPhase='saved';return pumpWrites();}
 window.addEventListener('online',()=>{if(state.pending.length)retryWrites();});
 window.addEventListener('beforeunload',event=>{if(state.pending.length){event.preventDefault();event.returnValue='';}});
 function saveAssignmentChange(type,found){
-  const x=found.x,change={type,student:found.student,subject:found.subject,id:x.id,title:x.title,due:x.due,done:x.done,url:x.url||'',needsHelp:!!x.needsHelp,completedDate:x.completedDate||'',submittedDate:x.submittedDate||'',receiptUrl:x.receiptUrl||'',receiptNote:x.receiptNote||''};
+  const x=found.x,change={type,student:found.student,subject:found.subject,id:x.id,title:x.title,due:x.due,done:x.done,url:x.url||'',needsHelp:!!x.needsHelp,completedDate:x.completedDate||'',submittedDate:x.submittedDate||'',receiptUrl:x.receiptUrl||'',receiptNote:x.receiptNote||''};if(x.feedbackNotice)change.feedbackNotice=true;
   if(type==='status'){delete change.title;delete change.due;delete change.subject;delete change.url;}
   return queuedWrite({change},'Assignment');
 }
