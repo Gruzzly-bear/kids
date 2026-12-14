@@ -514,10 +514,13 @@ html .page-pal[data-hop-motion="full"].pal-paused.pal-hop .pal-art{animation:pal
 .savings-goal-top-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem}.savings-goal-top-title strong{font-size:.8rem}
 .savings-goal-top progress{grid-column:1/-1;width:100%;height:5px;accent-color:var(--accent)}
 .savings-goal-top-remaining{grid-column:1/-1;font-size:.7rem;color:var(--muted);line-height:1.1}
+.student-workspace .mast .header-actions .savings-goal-top{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);flex:0 1 190px;width:190px;min-width:0;max-width:min(190px,100%);padding:5px 9px;font-size:.8rem;overflow:hidden}
+.savings-goal-top-title,.savings-goal-top-remaining{display:block;grid-column:auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.savings-goal-top progress{grid-column:auto;display:block;min-width:0;max-width:100%}
 .student-workspace .work-board .task-meta .status-chip{display:inline-flex;align-items:center;min-height:30px;padding:5px 9px;border-radius:8px;line-height:1.25}
 .student-workspace .work-board .task-actions{justify-self:start}
 .student-workspace .work-board .task-actions .task-help-action{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 11px;border:1px solid color-mix(in srgb,var(--help) 52%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--help) 12%,var(--surface));color:var(--help);font-size:.85rem;font-weight:700;text-decoration:none;max-width:none}
 .student-workspace .work-board .task-actions .task-help-action:hover,.student-workspace .work-board .task-actions .task-help-action:focus-visible{background:color-mix(in srgb,var(--help) 22%,var(--surface));border-color:var(--help)}
 .student-workspace .work-board .task-actions .task-help-action.is-active{background:var(--help);color:var(--on-accent);border-color:var(--help)}
 .help-action-icon{display:inline-grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.8rem}
-@media(max-width:700px){.student-workspace .header-actions{gap:6px}.potential-points-top{min-height:36px;padding:5px 8px;font-size:.75rem}.savings-goal-top{max-width:min(210px,100%);min-height:36px}.student-workspace .mast .savings-goal-top{font-size:inherit}.student-workspace .work-board .task-actions{grid-column:1/-1}}
+@media(max-width:700px){.student-workspace .mast{flex-wrap:wrap}.student-workspace .header-actions{gap:6px;min-width:0;flex:1 1 100%;justify-content:flex-start}.student-workspace .mast .header-actions .savings-goal-top{flex-basis:170px;width:170px;max-width:100%;min-height:36px}.potential-points-top{min-height:36px;padding:5px 8px;font-size:.75rem}.student-workspace .work-board .task-actions{grid-column:1/-1}}
