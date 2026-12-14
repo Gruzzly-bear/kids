@@ -81,13 +81,36 @@ async function applyImport(){
   closeImport();editor();
 }
 function closeScheduleImport(){document.getElementById('schedule-import-modal')?.remove()}
-function openScheduleImport(){closeScheduleEditor();document.body.insertAdjacentHTML('beforeend',`<section id="schedule-import-modal" class="import-modal"><div class="import-box"><button class="button light" onclick="closeScheduleImport()">Close</button><h2>Import several schedule days</h2><p class="small">Paste the calendar copied from the class site. The preview keeps recognized required classes, including STEM, Physical Education, Art, and Ed Tech, removes time conflicts, and adds lunch. Help sessions, open office hours, and small groups are skipped. Other optional activities are skipped, except VEXcode and Wendy Bell, which are included as regular classes.</p><textarea id="schedule-import-text" placeholder="Paste the calendar here"></textarea><div class="actions schedule-import-actions"><button class="button" onclick="previewScheduleImport()">Build schedule preview</button><button id="add-schedule-days" class="button" onclick="applyScheduleImport()" hidden>Add these days</button></div><div id="schedule-import-preview"></div></div></section>`)}
+function openScheduleImport(){closeScheduleEditor();document.body.insertAdjacentHTML('beforeend',`<section id="schedule-import-modal" class="import-modal"><div class="import-box"><button class="button light" onclick="closeScheduleImport()">Close</button><h2>Import several schedule days</h2><p class="small">Paste the calendar copied from the class site. The preview keeps recognized required classes, including STEM, Physical Education, Art, and Ed Tech, alternates overlapping classes across days (preferring the later class first), and adds lunch. Help sessions, open office hours, and small groups are skipped. Other optional activities are skipped, except VEXcode and Wendy Bell, which are included as regular classes.</p><textarea id="schedule-import-text" placeholder="Paste the calendar here"></textarea><div class="actions schedule-import-actions"><button class="button" onclick="previewScheduleImport()">Build schedule preview</button><button id="add-schedule-days" class="button" onclick="applyScheduleImport()" hidden>Add these days</button></div><div id="schedule-import-preview"></div></div></section>`)}
 function calendarISO(label){const now=new Date(),parsed=new Date(`${label}, ${now.getFullYear()} 12:00:00`);if(isNaN(parsed))return'';if(parsed<new Date(now.getTime()-120*86400000))parsed.setFullYear(parsed.getFullYear()+1);return `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`}
 function importedSubject(line){if(/^optional classes$/i.test(line))return'optionalclasses';if(/\b(?:coding|computer coding)\b|\bclub\b/i.test(line))return'codingclub';if(/(?:Brady ELA|Kochkodin ELA|English Language Arts 4)/i.test(line))return'ela';if(/(?:Brady Social Studies|Kochkodin Social Studies|Social Studies 4)/i.test(line))return'social';if(/\bSTEM\b/i.test(line))return'stem';if(/(?:Trimble Science|Smith-Science|Science with Ms\. Smith)/i.test(line))return'science';if(/(?:Trimble-? Math|Smith-Math|Math with Ms\. Smith)/i.test(line))return'math';if(/\bPhysical Education\b|\bPhysical Ed\b|(?:^|\s)P\.?\s*E\.?(?=$|\s)/i.test(line))return'pe';if(/\b(?:Ed\s*Tech(?:nology)?|Educational Technology)\b/i.test(line))return'edtech';if(/\bArts?\b/i.test(line)&&!/(martial|language arts)/i.test(line))return'art';if(/Spanish/i.test(line)&&/(Wittie|Elementary Spanish)/i.test(line))return'spanish';return''}
 function importedMinutes(value,ampm){let [h,m]=value.split(':').map(Number);if(ampm==='PM'&&h!==12)h+=12;if(ampm==='AM'&&h===12)h=0;return h*60+m}
 function minutesTime(value){return `${String(Math.floor(value/60)).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`}
 function lunchSlot(items){for(let start=690;start<=750;start+=15)if(items.every(x=>start+30<=x.start||start>=x.end))return start;return null}
-function chooseDailyClasses(candidates){const grouped={};for(const item of candidates)(grouped[item.subject]??=[]).push(item);const groups=Object.values(grouped),rank={pe:1,art:1,edtech:1};let best=[],bestScore=-Infinity;function visit(index,chosen){if(index===groups.length){const over=chosen.reduce((sum,x)=>sum+Math.max(0,x.end-840),0),finish=Math.max(0,...chosen.map(x=>x.end)),importance=chosen.reduce((sum,x)=>sum+(x.preferred?1000000:rank[x.subject]?1000:2000),0),score=chosen.length*100000+importance-over*100-finish;if(score>bestScore){bestScore=score;best=[...chosen]}return}visit(index+1,chosen);for(const item of groups[index])if(chosen.every(x=>item.start>=x.end||item.end<=x.start))visit(index+1,[...chosen,item])}visit(0,[]);return best.sort((a,b)=>a.start-b.start)}
+function chooseDailyClasses(candidates,rotations={}){
+  const grouped={};for(const item of candidates)(grouped[item.subject]??=[]).push(item);
+  const groups=Object.values(grouped),conflictPairs=new Map();
+  for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+    const a=candidates[i],b=candidates[j];if(a.subject===b.subject||a.start>=b.end||b.start>=a.end)continue;
+    const key=[a.subject,b.subject].sort().join('|'),count=rotations[key]||0;
+    const later=a.start!==b.start?(a.start>b.start?a:b):(a.subject>b.subject?a:b);
+    if(!conflictPairs.has(key))conflictPairs.set(key,{key,preferred:count%2?(later===a?b:a):later,other:count%2?later:(later===a?b:a)});
+  }
+  const conflicts=[...conflictPairs.values()];
+  let best=[],bestScore=-Infinity;
+  function visit(index,chosen){
+    if(index===groups.length){
+      const rotationScore=conflicts.reduce((sum,pair)=>sum+(chosen.includes(pair.preferred)?1:chosen.includes(pair.other)?-1:0),0);
+      const laterScore=chosen.reduce((sum,item)=>sum+item.start,0),score=chosen.length*100000+rotationScore*10000+laterScore;
+      if(score>bestScore){bestScore=score;best=[...chosen]}return;
+    }
+    visit(index+1,chosen);
+    for(const item of groups[index])if(chosen.every(x=>item.start>=x.end||item.end<=x.start))visit(index+1,[...chosen,item]);
+  }
+  visit(0,[]);
+  for(const {key,preferred,other} of conflicts)if(best.includes(preferred)||best.includes(other))rotations[key]=(rotations[key]||0)+1;
+  return best.sort((a,b)=>a.start-b.start);
+}
 function parseSchedulePaste(text,student=state.editorStudent||'leon'){
   const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),days={},skipped=[];let date='',subject='';
   for(let i=0;i<lines.length;i++){
@@ -100,16 +123,16 @@ function parseSchedulePaste(text,student=state.editorStudent||'leon'){
     const title=lines[i-1]||'',titleSubject=importedSubject(title),specialClass=/\b(?:vexcode|wendy bell)\b/i.test(title),requiredSubject=['pe','art','edtech','stem'].includes(subject)?subject:['pe','art','edtech','stem'].includes(titleSubject)?titleSubject:'',optionalClass=subject==='optionalclasses'||/\boptional class(?:es)?\b/i.test(title),supportActivity=/(help[ -]sessions?|open[ -]office|office[ -]hours?|small[ -]groups?|mentor|\bclub\b|\bcoding\b)/i.test(title),optionalLabel=/\boptional\b/i.test(title);
     if(supportActivity)continue;
     if(!specialClass&&!requiredSubject&&(optionalClass||optionalLabel||subject==='codingclub'))continue;
-    const classSubject=specialClass?'codingclub':requiredSubject||subject,start=importedMinutes(time[1],time[2].toUpperCase()),end=importedMinutes(time[3],time[4].toUpperCase()),preferred=start===480&&['pe','art'].includes(classSubject);
-    (days[date]??=[]).push({subject:classSubject,title,start,end,preferred,optional:false});
+    const classSubject=specialClass?'codingclub':requiredSubject||subject,start=importedMinutes(time[1],time[2].toUpperCase()),end=importedMinutes(time[3],time[4].toUpperCase());
+    (days[date]??=[]).push({subject:classSubject,title,start,end,optional:false});
   }
-  const output={};
-  for(const [day,candidates] of Object.entries(days)){
-    const chosen=chooseDailyClasses(candidates);for(const item of candidates)if(!chosen.includes(item))skipped.push({...item,date:day,reason:'time conflict'});
+  const output={},rotations={};
+  for(const day of Object.keys(days).sort()){
+    const candidates=days[day],chosen=chooseDailyClasses(candidates,rotations);for(const item of candidates)if(!chosen.includes(item))skipped.push({...item,date:day,reason:'time conflict; alternates on its next imported conflict day'});
     const lunch=lunchSlot(chosen);if(lunch!==null)chosen.push({subject:'break',title:'Lunch',start:lunch,end:lunch+30});
     output[day]=chosen.sort((a,b)=>a.start-b.start).map(x=>({type:x.subject==='break'?'break':'class',subject:x.subject==='break'?'break':x.subject==='codingclub'?'custom':x.subject,optional:false,label:x.subject==='codingclub'?x.title:x.subject==='spanish'?'Spanish':x.subject==='pe'?'Physical Education':x.subject==='art'?'Art':x.subject==='edtech'?'Ed Tech':x.title,time:minutesTime(x.start),endTime:minutesTime(x.end)}));
   }
   return{days:output,skipped};
 }
-function previewScheduleImport(){const parsed=parseSchedulePaste(document.getElementById('schedule-import-text').value),dates=Object.keys(parsed.days).sort();state.scheduleImport=parsed;document.getElementById('add-schedule-days').hidden=!dates.length;document.getElementById('schedule-import-preview').innerHTML=dates.length?`<h3>Preview</h3><p class="small">${dates.length} days found · ${parsed.skipped.length} conflicting class${parsed.skipped.length===1?'':'es'} omitted</p><div class="schedule-preview">${dates.map(date=>`<section class="due-class"><h3>${new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</h3><div class="schedule-preview-day">${parsed.days[date].map(x=>`<div class="schedule-item ${x.type==='break'?'break':''}" style="${scheduleItemStyle(x)}"><span>${esc(scheduleLabel(x,state.editorStudent||'leon'))}</span><time>${formatScheduleTime(x.time)}</time></div>`).join('')}</div></section>`).join('')}</div>${parsed.skipped.length?`<details><summary>See omitted conflicts</summary>${parsed.skipped.map(x=>`<p class="small">${esc(x.title)} on ${x.date} — ${x.reason}</p>`).join('')}</details>`:''}`:'<p class="notice">No live classes or optional sessions were found. Make sure the copied text includes the course names and meeting times.</p>'}
+function previewScheduleImport(){const parsed=parseSchedulePaste(document.getElementById('schedule-import-text').value),dates=Object.keys(parsed.days).sort();state.scheduleImport=parsed;document.getElementById('add-schedule-days').hidden=!dates.length;document.getElementById('schedule-import-preview').innerHTML=dates.length?`<h3>Preview</h3><p class="small">${dates.length} days found · overlapping classes alternate across imported days, with the later class preferred first.</p><div class="schedule-preview">${dates.map(date=>`<section class="due-class"><h3>${new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</h3><div class="schedule-preview-day">${parsed.days[date].map(x=>`<div class="schedule-item ${x.type==='break'?'break':''}" style="${scheduleItemStyle(x)}"><span>${esc(scheduleLabel(x,state.editorStudent||'leon'))}</span><time>${formatScheduleTime(x.time)}</time></div>`).join('')}</div></section>`).join('')}</div>${parsed.skipped.length?`<details><summary>Classes left out on a day</summary>${parsed.skipped.map(x=>`<p class="small">${esc(x.title)} on ${x.date} — ${x.reason}</p>`).join('')}</details>`:''}`:'<p class="notice">No live classes or optional sessions were found. Make sure the copied text includes the course names and meeting times.</p>'}
 async function applyScheduleImport(){const student=state.editorStudent||'leon',parsed=state.scheduleImport;if(!parsed)return;for(const [date,items] of Object.entries(parsed.days)){state.scheduledDays[student][date]=copySchedule(items);await saveScheduleChanges(student,date)}state.scheduleDates[student]=Object.keys(parsed.days).sort()[0]||scheduleDay();state.schedules[student]=scheduleFor(student,state.scheduleDates[student]);state.scheduleMessage=`Imported ${Object.keys(parsed.days).length} schedule days`;closeScheduleImport();editor();openScheduleEditor()}

@@ -675,7 +675,8 @@ function scheduleSnapshot(student){
   const visibleItems=items.flatMap((item,i)=>{
     const itemEnd=item.endTime?scheduleMinutes(item.endTime):items[i+1]?scheduleMinutes(items[i+1].time):-1;
     const elapsed=itemEnd>=0&&minutes>=itemEnd;
-    return elapsed?[]:[{item,status:i===current?'current':''}];
+    const expired=elapsed&&minutes>=itemEnd+20;
+    return expired?[]:[{item,status:i===current?'current':elapsed?'elapsed':''}];
   });
   const previous=started>=0?(current>=0?started-1:started):-1;
   return {items,visibleItems,previous,current,next,currentLabel:end<0&&started>=0?'Latest start':'Now'};
