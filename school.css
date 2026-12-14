@@ -525,3 +525,5 @@ html .page-pal[data-hop-motion="full"].pal-paused.pal-hop .pal-art{animation:pal
 .student-workspace .work-board .task-actions .task-help-action.is-active{background:var(--help);color:var(--on-accent);border-color:var(--help)}
 .help-action-icon{display:inline-grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,currentColor 14%,transparent);font-size:.8rem}
 @media(max-width:700px){.student-workspace .mast{flex-wrap:wrap}.student-workspace .header-actions{gap:6px;min-width:0;flex:1 1 100%;justify-content:flex-start}.student-workspace .mast .header-actions .savings-goal-top{flex-basis:170px;width:170px;max-width:100%;min-height:36px}.potential-points-top{min-height:36px;padding:5px 8px;font-size:.75rem}.student-workspace .work-board .task-actions{grid-column:1/-1}}
+.child-feedback-check{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 7px;border-radius:6px;color:var(--muted)}
+.child-feedback-check.has-feedback{color:var(--today);background:color-mix(in srgb,var(--today) 14%,var(--surface));font-weight:700}

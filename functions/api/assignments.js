@@ -179,6 +179,7 @@ export async function onRequestPost({ request, env }) {
         meta.receiptNote = change.receiptNote.trim();
       }
       if (role === 'parent' && Object.hasOwn(change, 'feedbackNotice')) meta.feedbackNotice = !!change.feedbackNotice;
+      if ((role === 'parent' || role === student) && Object.hasOwn(change, 'feedbackNoticeSeen')) meta.feedbackNoticeSeen = !!change.feedbackNoticeSeen;
       if (Object.hasOwn(change, 'needsHelp')) meta.needsHelp = !!change.needsHelp;
       const oldMeta=metadata(readJSON(metaRow?.value));
       const done = Object.hasOwn(change, 'done') ? !!change.done : !!existing?.done;

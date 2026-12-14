@@ -22,7 +22,8 @@ export function metadata(value = {}) {
     submittedDate: validDate(value.submittedDate) ? value.submittedDate : '',
     receiptUrl: safeURL(value.receiptUrl) || '',
     receiptNote: typeof value.receiptNote === 'string' ? value.receiptNote.slice(0, 2000) : '',
-    feedbackNotice: !!value.feedbackNotice
+    feedbackNotice: !!value.feedbackNotice,
+    feedbackNoticeSeen: !!value.feedbackNoticeSeen
   };
 }
 export function preferences(value = {}) {
