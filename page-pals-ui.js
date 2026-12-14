@@ -52,19 +52,6 @@ function palSprite(id,stage,className='pal-preview'){
   const [x,y,width,height,canvasWidth,canvasHeight]=form.bounds||[0,0,200,150,200,150];
   return `<span class="${className} pal-sprite" role="img" aria-label="${esc(palName(id,stage))} · Form ${palForm(id,stage)}"><svg viewBox="${x} ${y} ${width} ${height}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><image href="${palImage(id,stage)}" width="${canvasWidth}" height="${canvasHeight}"/></svg></span>`;
 }
-function studentPalHome(){
-  const student=state.view;
-  if(!['leon','logan'].includes(student))return '';
-  const owned=state.rewards?.pals?.[student]||{},ids=Object.keys(owned),equipped=state.rewards?.equippedPals?.[student],stage=equipped?owned[equipped]:undefined;
-  const ready=stage!==undefined&&palForms(equipped)?.[stage],label=ready?palName(equipped,stage):'Choose a pal';
-  return `<button type="button" class="student-pal-home" onclick="studentPalHomeAction(event,${!!ready})" aria-label="${ready?'Tap '+esc(label)+' to say hi, or open your collection':'Choose a companion'}">${ready?palSprite(equipped,stage,'student-pal-art'):'<span class="student-pal-empty" aria-hidden="true">🐾</span>'}<span class="student-pal-copy"><strong>${esc(label)}</strong><small>${ready?`Form ${palForm(equipped,stage)} · ${ids.length} ${ids.length===1?'pal':'pals'} collected`:'Meet a companion in the Rewards Store'}</small></span><span class="student-pal-action">${ready?'Collection':'Choose'}</span></button>`;
-}
-function studentPalHomeAction(event,hasPal){
-  if(hasPal&&event.target.closest('.student-pal-art')){
-    event.preventDefault();const art=event.currentTarget.querySelector('.student-pal-art');art.classList.remove('pal-greet');void art.offsetWidth;art.classList.add('pal-greet');setTimeout(()=>art.classList.remove('pal-greet'),450);return;
-  }
-  const owned=Object.keys(state.rewards?.pals?.[state.view]||{});openPagePals(0,owned.length>0);
-}
 function freePalAccess(){return ['parent','monitor'].includes(state.auth?.role);}
 function freePalScope(){return state.view==='monitor'?'monitor':'parent';}
 function freePalSelection(){const selection=localRead('page-pal-preview-'+freePalScope(),null);if(selection?.forms)state.rewards.pagePalCatalog={...(state.rewards.pagePalCatalog||{}),[selection.id]:selection.forms};return selection;}
@@ -125,7 +112,6 @@ let palTimer=null;
 function renderPagePal(){
   const existing=document.getElementById('page-pal');
   const role=state.auth?.role,preview=freePalAccess()?freePalSelection():null,id=preview?.id||state.rewards?.equippedPals?.[role],stage=preview?.stage??state.rewards?.pals?.[role]?.[id];
-  if(['leon','logan'].includes(role)){clearTimeout(palTimer);existing?.remove();return;}
   const identity=[role,state.view,id,stage].join(':');
   if(state.view&&stage!==undefined&&existing?.dataset.palIdentity===identity)return;
   clearTimeout(palTimer);existing?.remove();
@@ -145,8 +131,10 @@ function renderPagePal(){
   const step=()=>{
     if(!node.isConnected)return;
     if(document.hidden){node.classList.remove('pal-walking');palTimer=setTimeout(step,3000);return;}
-    const maxX=Math.max(0,window.innerWidth-node.offsetWidth),distance=120+Math.random()*180;
-    const target=Math.max(0,Math.min(maxX,x+(x<maxX/2?distance:-distance))),duration=Math.max(1200,Math.abs(target-x)/32*1000);
+    const maxX=Math.max(0,window.innerWidth-node.offsetWidth);
+    let target=Math.random()*maxX;
+    if(Math.abs(target-x)<100)target=target<x?Math.max(0,x-120-Math.random()*140):Math.min(maxX,x+120+Math.random()*140);
+    const duration=Math.max(1200,Math.abs(target-x)/(28+Math.random()*10)*1000);
     node.querySelector('.pal-facing').style.transform=target<x?'scaleX(-1)':'scaleX(1)';node.classList.add('pal-walking');node.style.setProperty('transition','left '+duration+'ms linear','important');node.style.left=target+'px';x=target;
     palTimer=setTimeout(()=>{node.classList.remove('pal-walking');palTimer=setTimeout(step,2500+Math.random()*5000);},duration);
   };
